@@ -1,137 +1,177 @@
 import React, { useContext, useState } from "react";
 import GameInfoContext from "../context/GameInfoContext.jsx";
 
-import { makeStyles } from "@material-ui/core/styles";
 import {
   IconButton,
   Typography,
   Toolbar,
   AppBar,
-  Snackbar
-} from "@material-ui/core";
-import MuiAlert from "@material-ui/lab/Alert";
-import MenuIcon from "@material-ui/icons/Menu";
-
-import Brightness3Icon from "@material-ui/icons/Brightness3";
-import Brightness4Icon from "@material-ui/icons/Brightness4";
-import GitHubIcon from "@material-ui/icons/GitHub";
-import ShareIcon from "@material-ui/icons/Share";
-
-const useStyles = makeStyles(theme => ({
-  root: {
-    flexGrow: 1,
-    gridRow: 1,
-    gridColumn: "span 3"
-  },
-  menuButton: {
-    marginRight: theme.spacing(2)
-  },
-  rightButton: {
-    marginRight: theme.spacing(0.1)
-  },
-  title: {
-    flexGrow: 1
-  }
-}));
+  Snackbar,
+  Box,
+  Chip,
+  Tooltip,
+  Alert as MuiAlert
+} from "@mui/material";
+import MenuIcon from "@mui/icons-material/Menu";
+import LightModeIcon from "@mui/icons-material/LightMode";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import GitHubIcon from "@mui/icons-material/GitHub";
+import ShareIcon from "@mui/icons-material/Share";
 
 function Alert(props) {
   return <MuiAlert elevation={12} variant="filled" {...props} />;
 }
 
-export default function HeaderBar(props) {
-  const classes = useStyles();
-  const githubLink = "https://github.com/raujimenez/echosnake";
+function EchoMark() {
+  return (
+    <svg
+      width="26"
+      height="26"
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+      style={{ marginRight: 10, flexShrink: 0 }}
+    >
+      <circle
+        cx="14"
+        cy="14"
+        r="11.5"
+        stroke="#f59e0b"
+        strokeWidth="2"
+        strokeDasharray="5 3"
+        opacity="0.85"
+      />
+      <path
+        d="M9 17.5C9 14.5 11.2 13 14 13C16.8 13 19 11.5 19 8.8"
+        stroke="#10b981"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <circle cx="19" cy="8.5" r="2.7" fill="#34d399" />
+    </svg>
+  );
+}
 
+export default function HeaderBar() {
+  const githubLink = "https://github.com/raujimenez/EchoSnake";
   const { drawerHook, themeHook } = useContext(GameInfoContext);
-  const [theme, setTheme] = useState(themeHook[0]);
+  const theme = themeHook[0];
   const [open, setOpen] = useState(false);
 
-  function handleThemeSwitch() {
-    if (theme === "light") {
-      themeHook[1]("dark");
-      setTheme("dark");
-    } else if (theme === "dark") {
-      themeHook[1]("light");
-      setTheme("light");
-    }
+  function handleThemeSwitch(event) {
+    event.currentTarget.blur();
+    themeHook[1](theme === "light" ? "dark" : "light");
   }
 
-  function handleShareClick() {
-    navigator.clipboard.writeText(window.location.href);
+  function handleShareClick(event) {
+    event.currentTarget.blur();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    }
     setOpen(true);
   }
 
   const handleClose = (event, reason) => {
-    if (reason === "clickaway") {
-      return;
-    }
+    if (reason === "clickaway") return;
     setOpen(false);
   };
 
-  const handleOpen = () => {
-    drawerHook[1](true)
-  }
-
-  const svgFill = theme === "light" ? "black" : "whitesmoke";
-  const textColor = theme === "light" ? "black" : "whitesmoke";
-  const bgColor = theme === "light" ? "white" : "#2b2b2b";
+  const handleOpen = event => {
+    event.currentTarget.blur();
+    drawerHook[1](true);
+  };
 
   return (
-    <div className={classes.root}>
+    <Box sx={{ width: "100%" }}>
       <AppBar
         position="static"
+        elevation={0}
         color="transparent"
-        style={{ backgroundColor: bgColor }}
+        sx={{
+          bgcolor:
+            theme === "dark"
+              ? "rgba(17, 24, 39, 0.85)"
+              : "rgba(255, 255, 255, 0.9)",
+          backdropFilter: "blur(10px)",
+          borderBottom: 1,
+          borderColor: "divider"
+        }}
       >
-        <Toolbar>
-          <IconButton
-            edge="start"
-            className={classes.menuButton}
-            color="inherit"
-            aria-label="menu"
-            onClick={handleOpen}
-          >
-            <MenuIcon style={{ fill: svgFill }} />
-          </IconButton>
-          <Typography
-            variant="h6"
-            className={classes.title}
-            style={{ color: textColor }}
-          >
-            EchoSnake
-          </Typography>
-          <IconButton
-            edge="end"
-            className={classes.rightButton}
-            color="inherit"
-            aria-label="share"
-            onClick={handleShareClick}
-          >
-            <ShareIcon style={{ fill: svgFill }} />
-          </IconButton>
-          <IconButton
-            edge="end"
-            className={classes.rightButton}
-            color="inherit"
-            aria-label="ThemeSwitch"
-            onClick={handleThemeSwitch}
-          >
-            {themeHook[0] === "light" ? (
-              <Brightness4Icon />
-            ) : (
-              <Brightness3Icon style={{ fill: svgFill }} />
-            )}
-          </IconButton>
-          <IconButton
-            edge="end"
-            className={classes.rightButton}
-            color="inherit"
-            aria-label="GitHub"
-            href={githubLink}
-            target="_blank"
-          >
-            <GitHubIcon style={{ fill: svgFill }} />
-          </IconButton>
+        <Toolbar sx={{ minHeight: { xs: 56, sm: 60 }, px: { xs: 1.5, sm: 2.5 } }}>
+          <Tooltip title="Game Settings">
+            <IconButton
+              edge="start"
+              sx={{ mr: 1.5 }}
+              color="inherit"
+              aria-label="menu"
+              onClick={handleOpen}
+            >
+              <MenuIcon />
+            </IconButton>
+          </Tooltip>
+
+          <EchoMark />
+
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, flexGrow: 1 }}>
+            <Typography
+              variant="h6"
+              component="h1"
+              sx={{ fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1 }}
+            >
+              EchoSnake
+            </Typography>
+            <Chip
+              label="CHRONO"
+              size="small"
+              color="secondary"
+              variant="outlined"
+              sx={{
+                height: 20,
+                fontSize: "0.65rem",
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                display: { xs: "none", sm: "inline-flex" }
+              }}
+            />
+          </Box>
+
+          <Tooltip title="Copy link">
+            <IconButton
+              color="inherit"
+              aria-label="share"
+              onClick={handleShareClick}
+            >
+              <ShareIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}>
+            <IconButton
+              color="inherit"
+              aria-label="ThemeSwitch"
+              onClick={handleThemeSwitch}
+            >
+              {theme === "light" ? (
+                <DarkModeIcon fontSize="small" />
+              ) : (
+                <LightModeIcon fontSize="small" />
+              )}
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title="View on GitHub">
+            <IconButton
+              edge="end"
+              color="inherit"
+              aria-label="GitHub"
+              href={githubLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={e => e.currentTarget.blur()}
+            >
+              <GitHubIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Toolbar>
       </AppBar>
 
@@ -140,6 +180,6 @@ export default function HeaderBar(props) {
           URL copied to clipboard
         </Alert>
       </Snackbar>
-    </div>
+    </Box>
   );
 }

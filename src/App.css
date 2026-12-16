@@ -1,5 +1,56 @@
 .App {
-  height: 100vh;
-  grid-template-columns: 25% auto;
-  grid-template-rows: auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.App[data-theme="dark"] {
+  --bg-page: #090d16;
+  --bg-page-accent: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), transparent 55%),
+    radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.08), transparent 45%);
+  --bg-surface: #111827;
+  --bg-surface-elevated: rgba(17, 24, 39, 0.85);
+  --bg-cell: #151e2e;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-grid: rgba(30, 41, 59, 0.7);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --snake-head: #34d399;
+  --snake-head-glow: rgba(52, 211, 153, 0.55);
+  --snake-body: #10b981;
+  --snake-tail: #047857;
+  --fruit-core: #fb7185;
+  --fruit-glow: rgba(251, 113, 133, 0.6);
+  --portal-ring: #f59e0b;
+  --portal-core: #38bdf8;
+  --portal-glow: rgba(245, 158, 11, 0.5);
+  --overlay-bg: rgba(9, 13, 22, 0.78);
+  background: var(--bg-page-accent), var(--bg-page);
+  color: var(--text-primary);
+}
+
+.App[data-theme="light"] {
+  --bg-page: #f1f5f9;
+  --bg-page-accent: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), transparent 55%),
+    radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.09), transparent 45%);
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: rgba(255, 255, 255, 0.9);
+  --bg-cell: #f8fafc;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-grid: rgba(203, 213, 225, 0.8);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --snake-head: #059669;
+  --snake-head-glow: rgba(5, 150, 105, 0.35);
+  --snake-body: #10b981;
+  --snake-tail: #34d399;
+  --fruit-core: #e11d48;
+  --fruit-glow: rgba(225, 29, 72, 0.4);
+  --portal-ring: #d97706;
+  --portal-core: #0284c7;
+  --portal-glow: rgba(217, 119, 6, 0.4);
+  --overlay-bg: rgba(248, 250, 252, 0.84);
+  background: var(--bg-page-accent), var(--bg-page);
+  color: var(--text-primary);
 }

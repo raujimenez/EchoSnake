@@ -6,158 +6,401 @@ import React, {
   useRef,
   useCallback
 } from "react";
+import { Button, IconButton, Tooltip } from "@mui/material";
+import PauseIcon from "@mui/icons-material/Pause";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import ReplayIcon from "@mui/icons-material/Replay";
 import GameInfoContext from "../context/GameInfoContext.jsx";
 
 import boardGenerator from "./helper/boardGenerator.js";
-import generateFruit from "./helper/generateFruit.js";
-import pointOn from "./helper/pointOnBody.js";
 import createGridPoints from "./helper/createGridPoints.jsx";
-import pointInBoard from "./helper/pointInBoard.js";
+import {
+  DIR,
+  KEY_TO_DIR,
+  createInitialGame,
+  enqueueDirection,
+  stepGame,
+  triggerPortal
+} from "./helper/gameLogic.js";
 
 import "./styles/GameBoard.css";
 
-const [SPACE, LEFT, UP, RIGHT, DOWN] = [32, 37, 38, 39, 40];
-const NO_POINT = [null, null];
+const BEST_SCORE_KEY = "echosnake_best_score";
 
-// GameBoard is keyed on its dimensions in App, so it is remounted (and the
-// game restarted) whenever height/width change; width/height are constant for
-// the lifetime of one instance.
+function readBestScore() {
+  try {
+    const raw = window.localStorage.getItem(BEST_SCORE_KEY);
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeBestScore(score) {
+  try {
+    window.localStorage.setItem(BEST_SCORE_KEY, String(score));
+  } catch {
+    // ignore storage failures in private browsing
+  }
+}
+
+function isEditableElement(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    el.isContentEditable
+  );
+}
+
+// GameBoard is keyed on its dimensions in App, so it remounts cleanly when
+// height/width change.
 function GameBoard() {
-  const { timeHook, heightHook, widthHook, drawerHook } = useContext(GameInfoContext);
+  const { timeHook, heightHook, widthHook, drawerHook } =
+    useContext(GameInfoContext);
   const width = widthHook[0];
   const height = heightHook[0];
   const tickSeconds = timeHook[0];
-  // the game is paused while the options drawer is open
-  const paused = drawerHook[0];
+  const drawerOpen = drawerHook[0];
 
-  const initialGame = () => {
-    const body = [[Math.floor(width / 2), Math.floor(height / 2)]];
-    return {
-      body,
-      direction: UP,
-      fruit: generateFruit(width, height, body),
-      portal: NO_POINT
-    };
-  };
+  const [game, setGame] = useState(() => createInitialGame(width, height));
+  const [userPaused, setUserPaused] = useState(false);
+  const [bestScore, setBestScore] = useState(readBestScore);
+  // Incremented after instant warp or restart so the next tick gets a full interval.
+  const [clockNonce, setClockNonce] = useState(0);
 
-  const [game, setGame] = useState(initialGame);
-  // Latest game state, readable from the interval/keydown handlers without
-  // re-subscribing them on every render.
   const gameRef = useRef(game);
+  const turnQueueRef = useRef([]);
+  const paused = drawerOpen || userPaused;
 
   const commit = useCallback(next => {
     gameRef.current = next;
     setGame(next);
+    if (next.score > 0) {
+      setBestScore(prev => {
+        if (next.score > prev) {
+          writeBestScore(next.score);
+          return next.score;
+        }
+        return prev;
+      });
+    }
   }, []);
 
   const restart = useCallback(() => {
-    const body = [[Math.floor(width / 2), Math.floor(height / 2)]];
-    commit({
-      body,
-      direction: UP,
-      fruit: generateFruit(width, height, body),
-      portal: NO_POINT
-    });
+    turnQueueRef.current = [];
+    setUserPaused(false);
+    commit(createInitialGame(width, height));
+    setClockNonce(n => n + 1);
   }, [width, height, commit]);
 
-  // Try to move the head to (newX, newY) heading in `direction`.
-  // `oppositeDirection` is the direction that is forbidden while the snake is
-  // longer than one segment.
-  const directionAction = useCallback(
-    (state, direction, oppositeDirection, newX, newY) => {
-      if (!pointInBoard(newX, newY, width - 1, height - 1)) {
-        restart();
+  const queueTurn = useCallback(nextDir => {
+    const state = gameRef.current;
+    if (state.status !== "playing") return;
+    turnQueueRef.current = enqueueDirection(
+      turnQueueRef.current,
+      state.direction,
+      nextDir,
+      state.body.length
+    );
+  }, []);
+
+  const handlePortal = useCallback(() => {
+    const state = gameRef.current;
+    if (state.status !== "playing") return;
+    const { nextState, warped } = triggerPortal(state, width, height);
+    if (warped) {
+      // Clear stale pre-warp turns and give a full fresh tick after teleporting
+      // so the player can steer immediately without a surprise tick.
+      turnQueueRef.current = [];
+      setClockNonce(n => n + 1);
+    }
+    commit(nextState);
+  }, [width, height, commit]);
+
+  // Global keyboard handler:
+  // - Queues directional turns (applied 1 per tick) instead of moving immediately,
+  //   eliminating double-moves and dropped corner turns.
+  // - Calls preventDefault() on game keys so focused header buttons or page scroll
+  //   never hijack Space or Arrow keys.
+  useEffect(() => {
+    const handleKeyDown = event => {
+      if (drawerOpen) return;
+      if (isEditableElement(document.activeElement)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      const { key, code } = event;
+      const state = gameRef.current;
+
+      // Restart shortcuts when game over / won
+      if (state.status !== "playing") {
+        if (
+          code === "Space" ||
+          key === " " ||
+          key === "Enter" ||
+          key === "r" ||
+          key === "R"
+        ) {
+          event.preventDefault();
+          restart();
+        }
         return;
       }
-      const { body, fruit } = state;
-      if (body.length > 1) {
-        if (state.direction === oppositeDirection) return;
-        if (pointOn(body, newX, newY)) {
-          restart();
-          return;
+
+      if (key === "p" || key === "P" || key === "Escape") {
+        event.preventDefault();
+        if (!event.repeat) setUserPaused(p => !p);
+        return;
+      }
+
+      if (key === "r" || key === "R") {
+        event.preventDefault();
+        if (!event.repeat) restart();
+        return;
+      }
+
+      if (userPaused) return;
+
+      const mappedDir = KEY_TO_DIR[key];
+      if (mappedDir) {
+        event.preventDefault();
+        if (!event.repeat) {
+          queueTurn(mappedDir);
+        }
+        return;
+      }
+
+      if (code === "Space" || key === " ") {
+        event.preventDefault();
+        if (!event.repeat) {
+          handlePortal();
         }
       }
-      const newPoint = [newX, newY];
-      if (newX === fruit[0] && newY === fruit[1]) {
-        const newBody = [...body, newPoint];
-        commit({
-          ...state,
-          direction,
-          body: newBody,
-          fruit: generateFruit(width, height, newBody)
-        });
-      } else {
-        commit({
-          ...state,
-          direction,
-          body: [...body.slice(1), newPoint]
-        });
-      }
-    },
-    [width, height, commit, restart]
-  );
+    };
 
-  const changeOnAction = useCallback(
-    action => {
-      const state = gameRef.current;
-      const [headX, headY] = state.body[state.body.length - 1];
-      if (action === LEFT) {
-        directionAction(state, LEFT, RIGHT, headX - 1, headY);
-      } else if (action === UP) {
-        directionAction(state, UP, DOWN, headX, headY - 1);
-      } else if (action === RIGHT) {
-        directionAction(state, RIGHT, LEFT, headX + 1, headY);
-      } else if (action === DOWN) {
-        directionAction(state, DOWN, UP, headX, headY + 1);
-      } else if (action === SPACE) {
-        if (state.portal[0] === null) {
-          commit({ ...state, portal: [headX, headY] });
-        } else {
-          const [portalX, portalY] = state.portal;
-          // clear the portal, then jump the head to it
-          const cleared = { ...state, portal: NO_POINT };
-          gameRef.current = cleared;
-          directionAction(cleared, state.direction, -1, portalX, portalY);
-          if (gameRef.current === cleared) setGame(cleared);
-        }
-      }
-    },
-    [directionAction, commit]
-  );
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () =>
+      window.removeEventListener("keydown", handleKeyDown, { capture: true });
+  }, [drawerOpen, userPaused, queueTurn, handlePortal, restart]);
 
-  // Single keydown listener for the lifetime of this board.
+  // Steady single game clock: pops at most one queued turn per tick.
   useEffect(() => {
-    if (paused) return undefined;
-    const handleKey = event => changeOnAction(event.keyCode);
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [changeOnAction, paused]);
+    if (paused || game.status !== "playing") return undefined;
 
-  // One interval; only recreated when the tick speed changes or the game is (un)paused.
-  useEffect(() => {
-    if (paused) return undefined;
     const interval = setInterval(() => {
-      changeOnAction(gameRef.current.direction);
+      const state = gameRef.current;
+      if (state.status !== "playing") return;
+      const nextDir =
+        turnQueueRef.current.length > 0
+          ? turnQueueRef.current.shift()
+          : state.direction;
+      const nextState = stepGame(state, nextDir, width, height);
+      commit(nextState);
     }, tickSeconds * 1000);
-    return () => clearInterval(interval);
-  }, [changeOnAction, tickSeconds, paused]);
 
-  const { body, fruit, portal } = game;
+    return () => clearInterval(interval);
+  }, [paused, game.status, tickSeconds, width, height, commit, clockNonce]);
+
+  const { body, fruit, portal, direction, score, status, deathReason, warpPulse } =
+    game;
+  const portalArmed = portal[0] !== null;
+
   const boardGridPoints = useMemo(
-    () => createGridPoints(boardGenerator(height, width, body, fruit, portal)),
-    [height, width, body, fruit, portal]
+    () =>
+      createGridPoints(
+        boardGenerator(height, width, body, fruit, portal),
+        direction,
+        warpPulse
+      ),
+    [height, width, body, fruit, portal, direction, warpPulse]
   );
 
-  const gameBoardStyles = {
-    paddingTop: "10px",
-    gridTemplateRows: `repeat(${height}, minmax(20px, 1fr))`,
-    gridTemplateColumns: `repeat(${width}, minmax(20px, 1fr))`
+  const boardCssVars = {
+    "--cols": width,
+    "--rows": height
   };
 
   return (
-    <div className="GameBoard" style={gameBoardStyles}>
-      {boardGridPoints}
-    </div>
+    <main className="game-stage">
+      <section className="hud-bar" aria-label="Game status">
+        <div className="hud-stats">
+          <div className="hud-stat">
+            <span className="hud-label">Score</span>
+            <span className="hud-value" data-testid="score-value">
+              {score}
+            </span>
+          </div>
+          <div className="hud-stat">
+            <span className="hud-label">Best</span>
+            <span className="hud-value hud-value--best" data-testid="best-value">
+              {bestScore}
+            </span>
+          </div>
+          <div className="hud-stat">
+            <span className="hud-label">Speed</span>
+            <span className="hud-value">{Math.round(tickSeconds * 1000)}ms</span>
+          </div>
+        </div>
+
+        <div className="hud-right">
+          <div
+            className={`echo-pill${portalArmed ? " echo-pill--armed" : ""}`}
+            data-testid="echo-status"
+          >
+            <span className="echo-dot" />
+            {portalArmed ? "Echo Armed · Space to Warp" : "Echo Ready · Space"}
+          </div>
+
+          <Tooltip title={userPaused ? "Resume (P)" : "Pause (P)"}>
+            <IconButton
+              size="small"
+              aria-label={userPaused ? "Resume game" : "Pause game"}
+              onClick={e => {
+                e.currentTarget.blur();
+                setUserPaused(p => !p);
+              }}
+              disabled={status !== "playing"}
+            >
+              {userPaused ? <PlayArrowIcon /> : <PauseIcon />}
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title="Restart (R)">
+            <IconButton
+              size="small"
+              aria-label="Restart game"
+              onClick={e => {
+                e.currentTarget.blur();
+                restart();
+              }}
+            >
+              <ReplayIcon />
+            </IconButton>
+          </Tooltip>
+        </div>
+      </section>
+
+      <div className={`board-frame${portalArmed ? " board-frame--armed" : ""}`}>
+        <div
+          className="GameBoard"
+          style={boardCssVars}
+          role="grid"
+          aria-label={`EchoSnake ${width} by ${height} board`}
+        >
+          {boardGridPoints}
+        </div>
+
+        {status === "playing" && userPaused && !drawerOpen && (
+          <div className="board-overlay" data-testid="pause-overlay">
+            <h2 className="overlay-title">Paused</h2>
+            <p className="overlay-sub">Catch your breath — chrono clock halted.</p>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={e => {
+                e.currentTarget.blur();
+                setUserPaused(false);
+              }}
+            >
+              Resume
+            </Button>
+            <p className="overlay-hint">Press P or Escape to continue</p>
+          </div>
+        )}
+
+        {status !== "playing" && (
+          <div className="board-overlay" data-testid="gameover-overlay">
+            <h2 className="overlay-title">
+              {status === "won" ? "Board Cleared!" : "Game Over"}
+            </h2>
+            <p className="overlay-sub">
+              {status === "won"
+                ? "Perfect run — you filled every cell!"
+                : deathReason === "self"
+                ? "You collided with your own tail."
+                : "You hit the arena boundary."}
+            </p>
+            <div className="overlay-scores">
+              <span>Score: {score}</span>
+              <span>Best: {bestScore}</span>
+            </div>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={e => {
+                e.currentTarget.blur();
+                restart();
+              }}
+            >
+              Play Again
+            </Button>
+            <p className="overlay-hint">Press Space, Enter, or R</p>
+          </div>
+        )}
+      </div>
+
+      <div className="touch-controls" aria-label="Touch controls">
+        <div className="dpad">
+          <button
+            type="button"
+            className="dpad-btn dpad-up"
+            aria-label="Move up"
+            onClick={() => queueTurn(DIR.UP)}
+          >
+            ▲
+          </button>
+          <button
+            type="button"
+            className="dpad-btn dpad-left"
+            aria-label="Move left"
+            onClick={() => queueTurn(DIR.LEFT)}
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            className="dpad-btn dpad-right"
+            aria-label="Move right"
+            onClick={() => queueTurn(DIR.RIGHT)}
+          >
+            ▶
+          </button>
+          <button
+            type="button"
+            className="dpad-btn dpad-down"
+            aria-label="Move down"
+            onClick={() => queueTurn(DIR.DOWN)}
+          >
+            ▼
+          </button>
+        </div>
+        <button
+          type="button"
+          className="echo-touch-btn"
+          onClick={handlePortal}
+        >
+          {portalArmed ? "WARP" : "ECHO"}
+        </button>
+      </div>
+
+      <footer className="controls-legend">
+        <span>
+          <kbd>↑↓←→</kbd> / <kbd>WASD</kbd> Steer
+        </span>
+        <span>
+          <kbd>Space</kbd> Drop / Warp Echo
+        </span>
+        <span>
+          <kbd>P</kbd> Pause
+        </span>
+        <span>
+          <kbd>R</kbd> Restart
+        </span>
+      </footer>
+    </main>
   );
 }
 

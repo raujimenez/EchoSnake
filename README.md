@@ -1,14 +1,21 @@
-# Background
-I wanted to learn react, more specifically functional components in react, and so I implemented a simple snake game.
-Building the snake game was kinda boring so I added a mechanic that is similar to the Ekko (league of legends character). 
-Press space to deploy a portal and press space again to teleport back!
+# EchoSnake
 
-## Don't care and just want to play?
+A React arcade snake game featuring an Ekko-inspired **Chrono Echo** portal mechanic: press `Space` to drop an Echo anchor at your current position, and press `Space` again to warp back to it.
+
+## Play Online
 https://raujimenez.github.io/EchoSnake/
 
-## Gettings Started
-Install dependencies
-`npm install`
+## Controls
+- **Arrow keys / WASD**: Steer (turns are queued and applied cleanly one per game tick)
+- **Space**: Drop Echo portal / Warp back to Echo portal
+- **P / Escape**: Pause or resume
+- **R**: Restart run
 
-This project uses [Vite](https://vitejs.dev/).
-To extend it, run `npm start` (dev server) or `npm run build`. `npm run deploy` publishes `build/` to GitHub Pages.
+## Getting Started
+```bash
+npm install
+npm start       # Vite dev server
+npm test        # Unit tests for input queue & game logic
+npm run build   # Production build to build/
+npm run deploy  # Publish build/ to GitHub Pages
+```
