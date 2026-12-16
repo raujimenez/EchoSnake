@@ -28,7 +28,9 @@ function App() {
       <GameInfoContext.Provider value={values}>
         <HeaderBar />
         <GameOptions />
-        <GameBoard />
+        <GameBoard
+          key={`${heightHook[0]}x${widthHook[0]}`}
+        />
       </GameInfoContext.Provider>
     </div>
   );

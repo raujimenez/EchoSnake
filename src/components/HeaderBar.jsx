@@ -42,7 +42,7 @@ export default function HeaderBar(props) {
   const classes = useStyles();
   const githubLink = "https://github.com/raujimenez/echosnake";
 
-  const { drawerHook, themeHook, timeHook } = useContext(GameInfoContext);
+  const { drawerHook, themeHook } = useContext(GameInfoContext);
   const [theme, setTheme] = useState(themeHook[0]);
   const [open, setOpen] = useState(false);
 
@@ -69,7 +69,6 @@ export default function HeaderBar(props) {
   };
 
   const handleOpen = () => {
-    timeHook[1](timeHook[0] + 1000)
     drawerHook[1](true)
   }
 

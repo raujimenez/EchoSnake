@@ -109,7 +109,6 @@ function GameOptions(props) {
   const classes = useStyles();
 
   function chevronClick() {
-    setTimeHook(timeHook[0] - 1000);
     setDrawerHook(false);
   }
 
