@@ -10,5 +10,5 @@ https://raujimenez.github.io/EchoSnake/
 Install dependencies
 `npm install`
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
-So if you want to extend this project, simply run `npm start`.
+This project uses [Vite](https://vitejs.dev/).
+To extend it, run `npm start` (dev server) or `npm run build`. `npm run deploy` publishes `build/` to GitHub Pages.
