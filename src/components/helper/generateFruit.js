@@ -1,21 +1,15 @@
 import pointOn from "./pointOnBody.js";
 
+// Picks a random free cell. Returns [null, null] when the snake fills the board.
 function generateFruit(width, height, bodyPoints) {
-  let spawnedOnBody = true;
-  let finalX = 1;
-  let finalY = 1;
-  do {
-    // could be a better way but i am just running and gunning
-    const potentialX = Math.floor(Math.random() * width);
-    const potentialY = Math.floor(Math.random() * height);
-    if (!pointOn(bodyPoints, potentialX, potentialY)) {
-      finalX = potentialX;
-      finalY = potentialY;
-      spawnedOnBody = false;
+  const free = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!pointOn(bodyPoints, x, y)) free.push([x, y]);
     }
-  } while (spawnedOnBody);
-
-  return [finalX, finalY];
+  }
+  if (free.length === 0) return [null, null];
+  return free[Math.floor(Math.random() * free.length)];
 }
 
 export default generateFruit;

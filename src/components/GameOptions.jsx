@@ -8,7 +8,7 @@ import {
   Divider,
   Slider,
   Button
-} from "@material-ui/core";
+} from "@mui/material";
 
 import {
   ChevronLeft,
@@ -16,9 +16,8 @@ import {
   Twitter,
   Instagram,
   GitHub
-} from "@material-ui/icons";
+} from "@mui/icons-material";
 
-import { makeStyles } from "@material-ui/core/styles";
 
 import "./styles/GameOptions.css";
 import BugReportDialog from "./BugReportDialog.jsx";
@@ -62,15 +61,15 @@ function GameOptions(props) {
     setDrawerHook(false);
   }
 
-  function closeHandler(event, reason) {
-    return function(event) {
-      if (
-        event.type === "keydown" &&
-        (event.key === "Tab" || event.key === "Shift")
-      ) {
-        return;
-      }
-    };
+  function closeHandler(event) {
+    if (
+      event &&
+      event.type === "keydown" &&
+      (event.key === "Tab" || event.key === "Shift")
+    ) {
+      return;
+    }
+    setDrawerHook(false);
   }
 
   function handleBugReportClick() {
@@ -82,31 +81,8 @@ function GameOptions(props) {
   const textColor = theme === "light" ? "black" : "whitesmoke";
   const bgColor = theme === "light" ? "white" : "#2b2b2b";
 
-  const useStyles = makeStyles(theme => ({
-    drawerHeader: {
-      display: "flex",
-      alignItems: "center",
-      padding: theme.spacing(0, 1),
-      ...theme.mixins.toolbar,
-      justifyContent: "flex-end"
-    },
-    title: {
-      flexGrow: 1,
-      padding: theme.spacing(0, 1, 1, 1, 1)
-    },
-    buttonBottom: {
-      marginLeft: "10px"
-    },
-    drawerPaper: {
-      background: bgColor,
-      color: textColor
-    },
-    dividerColor: {
-      backgroundColor: theme === "light" ? "black" : "grey"
-    }
-  }));
-
-  const classes = useStyles();
+  const titleSx = { flexGrow: 1, p: "0 8px 8px 8px" };
+  const dividerSx = { backgroundColor: "grey" };
 
   function chevronClick() {
     setDrawerHook(false);
@@ -115,23 +91,22 @@ function GameOptions(props) {
   return (
     <div>
       <Drawer
-        classes={{ paper: classes.drawerPaper }}
+        PaperProps={{ sx: { background: bgColor, color: textColor } }}
         open={drawerHook[0]}
         onClose={closeHandler}
-        onKeyDown={event => setDrawerHook(false)}
       >
         <div>
           <IconButton onClick={chevronClick}>
             <ChevronLeft style={{ fill: svgFill }} />
           </IconButton>
         </div>
-        <Divider classes={{ root: classes.dividerColor }} />
+        <Divider sx={dividerSx} />
         <br />
         <div className="GameOptions">
           <Typography
             style={{ color: textColor }}
-            variant="h7"
-            className={classes.title}
+            variant="subtitle1"
+            sx={titleSx}
           >
             Time (sec)
           </Typography>
@@ -147,8 +122,8 @@ function GameOptions(props) {
 
           <Typography
             style={{ color: textColor }}
-            variant="h7"
-            className={classes.title}
+            variant="subtitle1"
+            sx={titleSx}
           >
             Height
           </Typography>
@@ -164,8 +139,8 @@ function GameOptions(props) {
 
           <Typography
             style={{ color: textColor }}
-            variant="h7"
-            className={classes.title}
+            variant="subtitle1"
+            sx={titleSx}
           >
             Width
           </Typography>
@@ -185,13 +160,13 @@ function GameOptions(props) {
               variant="contained"
               color="secondary"
               onClick={resetSettings}
-              styles={{ margin: "10px" }}
+              sx={{ margin: "10px" }}
             >
               Reset Values
             </Button>
             <Button
               id="updateButton"
-              styles={{ marginLeft: "10px" }}
+              sx={{ marginLeft: "10px" }}
               variant="contained"
               color="primary"
               onClick={updateGameSettingContext}
@@ -206,15 +181,15 @@ function GameOptions(props) {
           <br />
           <br />
 
-          <Divider classes={{ root: classes.dividerColor }} />
+          <Divider sx={dividerSx} />
           <br />
           <div style={{ textAlign: "center" }}>
             <Button onClick={handleBugReportClick}>
               <BugReport style={{ marginRight: "5px", fill: svgFill }} />
               <Typography
                 style={{ color: textColor }}
-                variant="h7"
-                className={classes.title}
+                variant="subtitle1"
+                sx={titleSx}
               >
                 Report a bug
               </Typography>
@@ -222,13 +197,13 @@ function GameOptions(props) {
           </div>
           <br />
 
-          <Divider classes={{ root: classes.dividerColor }} />
+          <Divider sx={dividerSx} />
           <br />
           <div style={{ textAlign: "center" }}>
             <Typography
               style={{ color: textColor }}
-              variant="h7"
-              className={classes.title}
+              variant="subtitle1"
+              sx={titleSx}
             >
               Get in Touch
             </Typography>
@@ -251,12 +226,12 @@ function GameOptions(props) {
             <br />
             <br />
 
-            <Divider classes={{ root: classes.dividerColor }} />
+            <Divider sx={dividerSx} />
             <br />
             <Typography
               style={{ color: textColor }}
-              variant="h7"
-              className={classes.title}
+              variant="subtitle1"
+              sx={titleSx}
             >
               Raul Jimenez ©
             </Typography>

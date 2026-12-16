@@ -80,6 +80,11 @@ function GameBoard() {
       const newPoint = [newX, newY];
       if (newX === fruit[0] && newY === fruit[1]) {
         const newBody = [...body, newPoint];
+        if (newBody.length >= width * height) {
+          // the snake fills the board: win, start over
+          restart();
+          return;
+        }
         commit({
           ...state,
           direction,

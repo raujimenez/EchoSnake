@@ -1,6 +1,8 @@
 .GameBoard {
-  max-width: 33vw;
-  max-height: 50vh;
-  padding-left: 33vw;
   display: grid;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: auto;
 }

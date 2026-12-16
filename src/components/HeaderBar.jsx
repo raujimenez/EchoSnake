@@ -1,45 +1,34 @@
 import React, { useContext, useState } from "react";
 import GameInfoContext from "../context/GameInfoContext.jsx";
 
-import { makeStyles } from "@material-ui/core/styles";
 import {
   IconButton,
   Typography,
   Toolbar,
   AppBar,
-  Snackbar
-} from "@material-ui/core";
-import MuiAlert from "@material-ui/lab/Alert";
-import MenuIcon from "@material-ui/icons/Menu";
+  Snackbar,
+  Box,
+  Alert as MuiAlert
+} from "@mui/material";
+import MenuIcon from "@mui/icons-material/Menu";
 
-import Brightness3Icon from "@material-ui/icons/Brightness3";
-import Brightness4Icon from "@material-ui/icons/Brightness4";
-import GitHubIcon from "@material-ui/icons/GitHub";
-import ShareIcon from "@material-ui/icons/Share";
+import Brightness3Icon from "@mui/icons-material/Brightness3";
+import Brightness4Icon from "@mui/icons-material/Brightness4";
+import GitHubIcon from "@mui/icons-material/GitHub";
+import ShareIcon from "@mui/icons-material/Share";
 
-const useStyles = makeStyles(theme => ({
-  root: {
-    flexGrow: 1,
-    gridRow: 1,
-    gridColumn: "span 3"
-  },
-  menuButton: {
-    marginRight: theme.spacing(2)
-  },
-  rightButton: {
-    marginRight: theme.spacing(0.1)
-  },
-  title: {
-    flexGrow: 1
-  }
-}));
+const styles = {
+  root: { flexGrow: 1, gridRow: 1, gridColumn: "span 3" },
+  menuButton: { mr: 2 },
+  rightButton: { mr: 0.1 },
+  title: { flexGrow: 1 }
+};
 
 function Alert(props) {
   return <MuiAlert elevation={12} variant="filled" {...props} />;
 }
 
 export default function HeaderBar(props) {
-  const classes = useStyles();
   const githubLink = "https://github.com/raujimenez/echosnake";
 
   const { drawerHook, themeHook } = useContext(GameInfoContext);
@@ -77,7 +66,7 @@ export default function HeaderBar(props) {
   const bgColor = theme === "light" ? "white" : "#2b2b2b";
 
   return (
-    <div className={classes.root}>
+    <Box sx={styles.root}>
       <AppBar
         position="static"
         color="transparent"
@@ -86,7 +75,7 @@ export default function HeaderBar(props) {
         <Toolbar>
           <IconButton
             edge="start"
-            className={classes.menuButton}
+            sx={styles.menuButton}
             color="inherit"
             aria-label="menu"
             onClick={handleOpen}
@@ -95,14 +84,14 @@ export default function HeaderBar(props) {
           </IconButton>
           <Typography
             variant="h6"
-            className={classes.title}
+            sx={styles.title}
             style={{ color: textColor }}
           >
             EchoSnake
           </Typography>
           <IconButton
             edge="end"
-            className={classes.rightButton}
+            sx={styles.rightButton}
             color="inherit"
             aria-label="share"
             onClick={handleShareClick}
@@ -111,7 +100,7 @@ export default function HeaderBar(props) {
           </IconButton>
           <IconButton
             edge="end"
-            className={classes.rightButton}
+            sx={styles.rightButton}
             color="inherit"
             aria-label="ThemeSwitch"
             onClick={handleThemeSwitch}
@@ -124,7 +113,7 @@ export default function HeaderBar(props) {
           </IconButton>
           <IconButton
             edge="end"
-            className={classes.rightButton}
+            sx={styles.rightButton}
             color="inherit"
             aria-label="GitHub"
             href={githubLink}
@@ -140,6 +129,6 @@ export default function HeaderBar(props) {
           URL copied to clipboard
         </Alert>
       </Snackbar>
-    </div>
+    </Box>
   );
 }

@@ -5,11 +5,9 @@ import {
   Button,
   Typography,
   DialogTitle,
-  Snackbar
-} from "@material-ui/core";
-import { makeStyles } from "@material-ui/core/styles";
-
-import MuiAlert from "@material-ui/lab/Alert";
+  Snackbar,
+  Alert as MuiAlert
+} from "@mui/material";
 
 function Alert(props) {
   return <MuiAlert elevation={12} variant="filled" {...props} />;
@@ -45,36 +43,23 @@ export default function BugReportDialog(props) {
     setSubmitted(false);
   };
 
-  const useStyles = makeStyles(theme => ({
-    paper: {
-      backgroundColor: bgColor,
-      color: textColor
-    },
-    input: {
-      color: textColor
-    }
-  }));
-
-  const classes = useStyles();
-
   return (
     <div>
     <Dialog
       PaperProps={{ style: { backgroundColor: bgColor, color: textColor } }}
       style={{ textAlign: "center" }}
       onClose={handleOnClose}
-      classes={classes.paper}
       aria-labelledby="simple-dialog-title"
       open={open}
     >
       <DialogTitle>
-        <Typography variant="h5">Describe the bug</Typography>
+        <Typography variant="h5" component="span">Describe the bug</Typography>
       </DialogTitle>
       <TextField
         autoFocus={open}
-        InputProps={{ className: classes.input }}
+        InputProps={{ style: { color: textColor } }}
         multiline
-        rowsMax="5"
+        maxRows={5}
         style={{
           width: "25vw",
           padding: 10,

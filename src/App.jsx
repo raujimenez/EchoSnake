@@ -4,7 +4,17 @@ import GameBoard from "./components/GameBoard.jsx";
 import GameOptions from "./components/GameOptions.jsx";
 import GameInfoContext from "./context/GameInfoContext.jsx";
 
+import { ThemeProvider, createTheme } from "@mui/material/styles";
+
 import "./App.css";
+
+// keep the Material-UI v4 palette the app was designed with
+const muiTheme = createTheme({
+  palette: {
+    primary: { main: "#3f51b5" },
+    secondary: { main: "#f50057" }
+  }
+});
 
 function App() {
   const timeHook = useState(0.3);
@@ -25,6 +35,7 @@ function App() {
 
   return (
     <div className="App" style={{ background: bgColor }}>
+      <ThemeProvider theme={muiTheme}>
       <GameInfoContext.Provider value={values}>
         <HeaderBar />
         <GameOptions />
@@ -32,6 +43,7 @@ function App() {
           key={`${heightHook[0]}x${widthHook[0]}`}
         />
       </GameInfoContext.Provider>
+      </ThemeProvider>
     </div>
   );
 }
