@@ -7,7 +7,10 @@ import {
   Typography,
   Divider,
   Slider,
-  Button
+  Button,
+  Box,
+  Chip,
+  Stack
 } from "@mui/material";
 
 import {
@@ -18,35 +21,33 @@ import {
   GitHub
 } from "@mui/icons-material";
 
-
 import "./styles/GameOptions.css";
 import BugReportDialog from "./BugReportDialog.jsx";
 
-function GameOptions(props) {
-  // game settings should update gameboard so we need context
-  const { timeHook, heightHook, widthHook, drawerHook, themeHook } = useContext(
-    GameInfoContext
-  );
+const SPEED_PRESETS = [
+  { label: "Chill", value: 0.35 },
+  { label: "Default", value: 0.3 },
+  { label: "Fast", value: 0.15 },
+  { label: "Turbo", value: 0.1 }
+];
+
+function GameOptions() {
+  const { timeHook, heightHook, widthHook, drawerHook, themeHook } =
+    useContext(GameInfoContext);
   const setTimeHook = timeHook[1];
   const setHeightHook = heightHook[1];
   const setWidthHook = widthHook[1];
   const setDrawerHook = drawerHook[1];
+  const theme = themeHook[0];
 
-  function setBoundaries(min, max, setter) {
-    return function changeVal(val) {
-      setter(val < min ? min : val > max ? max : val);
-    };
+  function clamp(min, max, val) {
+    return val < min ? min : val > max ? max : val;
   }
 
   const [time, setTime] = useState(timeHook[0]);
   const [height, setHeight] = useState(heightHook[0]);
   const [width, setWidth] = useState(widthHook[0]);
-  const [theme] = useState(themeHook[0]);
-  const [bugReport, setBugReport] = useState(drawerHook[0]);
-
-  const changeTime = setBoundaries(0.05, 0.55, setTime);
-  const changeHeight = setBoundaries(10, 30, setHeight);
-  const changeWidth = setBoundaries(10, 40, setWidth);
+  const [bugReport, setBugReport] = useState(false);
 
   function resetSettings() {
     setTime(0.3);
@@ -72,174 +73,190 @@ function GameOptions(props) {
     setDrawerHook(false);
   }
 
-  function handleBugReportClick() {
-    setBugReport(true);
-    return;
-  }
-
-  const svgFill = theme === "light" ? "black" : "whitesmoke";
-  const textColor = theme === "light" ? "black" : "whitesmoke";
-  const bgColor = theme === "light" ? "white" : "#2b2b2b";
-
-  const titleSx = { flexGrow: 1, p: "0 8px 8px 8px" };
-  const dividerSx = { backgroundColor: "grey" };
-
-  function chevronClick() {
-    setDrawerHook(false);
-  }
-
   return (
     <div>
       <Drawer
-        PaperProps={{ sx: { background: bgColor, color: textColor } }}
+        PaperProps={{
+          sx: {
+            width: { xs: 290, sm: 320 },
+            backgroundImage: "none"
+          }
+        }}
         open={drawerHook[0]}
         onClose={closeHandler}
       >
-        <div>
-          <IconButton onClick={chevronClick}>
-            <ChevronLeft style={{ fill: svgFill }} />
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            px: 2,
+            py: 1.2
+          }}
+        >
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+            Game Settings
+          </Typography>
+          <IconButton aria-label="Close settings" onClick={() => setDrawerHook(false)}>
+            <ChevronLeft />
           </IconButton>
-        </div>
-        <Divider sx={dividerSx} />
-        <br />
+        </Box>
+        <Divider />
+
         <div className="GameOptions">
-          <Typography
-            style={{ color: textColor }}
-            variant="subtitle1"
-            sx={titleSx}
-          >
-            Time (sec)
-          </Typography>
-          <Slider
-            value={time}
-            onChange={(e, val) => changeTime(val)}
-            aria-labelledby="discrete-slider"
-            valueLabelDisplay="auto"
-            step={0.05}
-            min={0.05}
-            max={0.55}
-          ></Slider>
+          <Box sx={{ mb: 2.5 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
+              <Typography variant="subtitle2" color="text.secondary">
+                Tick Speed
+              </Typography>
+              <Chip
+                label={`${Math.round(time * 1000)} ms`}
+                size="small"
+                variant="outlined"
+                sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: "0.75rem" }}
+              />
+            </Box>
+            <Slider
+              value={time}
+              onChange={(e, val) => setTime(clamp(0.05, 0.55, val))}
+              aria-label="Tick speed in seconds"
+              valueLabelDisplay="auto"
+              step={0.05}
+              min={0.05}
+              max={0.55}
+            />
+            <Stack direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: "wrap", gap: 0.5 }}>
+              {SPEED_PRESETS.map(preset => (
+                <Chip
+                  key={preset.label}
+                  label={preset.label}
+                  size="small"
+                  clickable
+                  color={Math.abs(time - preset.value) < 0.001 ? "primary" : "default"}
+                  variant={Math.abs(time - preset.value) < 0.001 ? "filled" : "outlined"}
+                  onClick={() => setTime(preset.value)}
+                />
+              ))}
+            </Stack>
+          </Box>
 
-          <Typography
-            style={{ color: textColor }}
-            variant="subtitle1"
-            sx={titleSx}
-          >
-            Height
-          </Typography>
-          <Slider
-            value={height}
-            onChange={(e, val) => changeHeight(val)}
-            aria-labelledby="discrete-slider"
-            valueLabelDisplay="auto"
-            step={1}
-            min={10}
-            max={30}
-          ></Slider>
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="subtitle2" color="text.secondary">
+                Board Height
+              </Typography>
+              <Chip
+                label={`${height} rows`}
+                size="small"
+                variant="outlined"
+                sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: "0.75rem" }}
+              />
+            </Box>
+            <Slider
+              value={height}
+              onChange={(e, val) => setHeight(clamp(10, 30, val))}
+              aria-label="Board height"
+              valueLabelDisplay="auto"
+              step={1}
+              min={10}
+              max={30}
+            />
+          </Box>
 
-          <Typography
-            style={{ color: textColor }}
-            variant="subtitle1"
-            sx={titleSx}
-          >
-            Width
-          </Typography>
-          <Slider
-            value={width}
-            onChange={(e, val) => changeWidth(val)}
-            aria-labelledby="discrete-slider"
-            valueLabelDisplay="auto"
-            step={1}
-            min={10}
-            max={40}
-          ></Slider>
+          <Box sx={{ mb: 2.5 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="subtitle2" color="text.secondary">
+                Board Width
+              </Typography>
+              <Chip
+                label={`${width} cols`}
+                size="small"
+                variant="outlined"
+                sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: "0.75rem" }}
+              />
+            </Box>
+            <Slider
+              value={width}
+              onChange={(e, val) => setWidth(clamp(10, 40, val))}
+              aria-label="Board width"
+              valueLabelDisplay="auto"
+              step={1}
+              min={10}
+              max={40}
+            />
+          </Box>
 
-          <br />
-          <span>
+          <Stack direction="row" spacing={1.25} sx={{ mb: 3 }}>
             <Button
-              variant="contained"
+              fullWidth
+              variant="outlined"
               color="secondary"
               onClick={resetSettings}
-              sx={{ margin: "10px" }}
             >
               Reset Values
             </Button>
             <Button
+              fullWidth
               id="updateButton"
-              sx={{ marginLeft: "10px" }}
               variant="contained"
               color="primary"
               onClick={updateGameSettingContext}
             >
               Update Game
             </Button>
-          </span>
+          </Stack>
 
-          {
-            // terrible line breaks but i just needed something quick
-          }
-          <br />
-          <br />
+          <Divider sx={{ my: 2 }} />
 
-          <Divider sx={dividerSx} />
-          <br />
-          <div style={{ textAlign: "center" }}>
-            <Button onClick={handleBugReportClick}>
-              <BugReport style={{ marginRight: "5px", fill: svgFill }} />
-              <Typography
-                style={{ color: textColor }}
-                variant="subtitle1"
-                sx={titleSx}
-              >
-                Report a bug
-              </Typography>
-            </Button>
-          </div>
-          <br />
-
-          <Divider sx={dividerSx} />
-          <br />
-          <div style={{ textAlign: "center" }}>
-            <Typography
-              style={{ color: textColor }}
-              variant="subtitle1"
-              sx={titleSx}
+          <Box sx={{ textAlign: "center", my: 1.5 }}>
+            <Button
+              startIcon={<BugReport />}
+              onClick={() => setBugReport(true)}
+              color="inherit"
             >
+              Report a bug
+            </Button>
+          </Box>
+
+          <Divider sx={{ my: 2 }} />
+
+          <Box sx={{ textAlign: "center" }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
               Get in Touch
             </Typography>
-            <br />
-            <br />
-            <span>
-              <Button href="https://github.com/raujimenez" target="_blank">
-                <GitHub style={{ fill: svgFill }} />
-              </Button>
-              <Button href="https://twitter.com/raulrusty" target="_blank">
-                <Twitter style={{ fill: svgFill }} />
-              </Button>
-              <Button
+            <Stack direction="row" justifyContent="center" spacing={1} sx={{ mb: 2 }}>
+              <IconButton
+                aria-label="GitHub profile"
+                href="https://github.com/raujimenez"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <GitHub fontSize="small" />
+              </IconButton>
+              <IconButton
+                aria-label="Twitter profile"
+                href="https://twitter.com/raulrusty"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Twitter fontSize="small" />
+              </IconButton>
+              <IconButton
+                aria-label="Instagram profile"
                 href="https://www.instagram.com/raulrusty"
                 target="_blank"
+                rel="noopener noreferrer"
               >
-                <Instagram style={{ fill: svgFill }} />
-              </Button>
-            </span>
-            <br />
-            <br />
-
-            <Divider sx={dividerSx} />
-            <br />
-            <Typography
-              style={{ color: textColor }}
-              variant="subtitle1"
-              sx={titleSx}
-            >
+                <Instagram fontSize="small" />
+              </IconButton>
+            </Stack>
+            <Typography variant="caption" color="text.secondary">
               Raul Jimenez ©
             </Typography>
-          </div>
-          <br />
+          </Box>
         </div>
       </Drawer>
-      <BugReportDialog open={bugReport} onClose={setBugReport} theme={themeHook[0]} />
+      <BugReportDialog open={bugReport} onClose={setBugReport} theme={theme} />
     </div>
   );
 }

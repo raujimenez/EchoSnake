@@ -16,6 +16,7 @@
     "start": "vite",
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test src/components/helper/gameLogic.test.js",
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build"

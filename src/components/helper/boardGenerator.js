@@ -1,6 +1,12 @@
-// Pure: builds a fresh board for the given dimensions and marks body, fruit
-// and portal cells. Never mutates its inputs.
-function boardGenerator(height, width, bodyPoints = [], fruitPoint = [null, null], portalPoint = [null, null]) {
+// Pure: builds a fresh board for the given dimensions and marks body (with
+// segment index for head/tail styling), fruit, and portal cells.
+function boardGenerator(
+  height,
+  width,
+  bodyPoints = [],
+  fruitPoint = [null, null],
+  portalPoint = [null, null]
+) {
   const board = [];
   for (let i = 0; i < height; i++) {
     board[i] = [];
@@ -9,6 +15,8 @@ function boardGenerator(height, width, bodyPoints = [], fruitPoint = [null, null
         row: i,
         column: j,
         isBody: false,
+        isHead: false,
+        bodyRatio: 0,
         isFruit: false,
         isPortal: false
       };
@@ -16,10 +24,17 @@ function boardGenerator(height, width, bodyPoints = [], fruitPoint = [null, null
   }
 
   const cell = (x, y) => (board[y] ? board[y][x] : undefined);
+  const len = bodyPoints.length;
 
-  for (const [x, y] of bodyPoints) {
+  for (let idx = 0; idx < len; idx++) {
+    const [x, y] = bodyPoints[idx];
     const c = cell(x, y);
-    if (c) c.isBody = true;
+    if (c) {
+      c.isBody = true;
+      c.isHead = idx === len - 1;
+      // 0 at tail -> 1 at head for subtle body gradient
+      c.bodyRatio = len <= 1 ? 1 : idx / (len - 1);
+    }
   }
   if (fruitPoint[0] !== null) {
     const c = cell(fruitPoint[0], fruitPoint[1]);
