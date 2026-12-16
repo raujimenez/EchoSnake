@@ -23,10 +23,12 @@ const NO_POINT = [null, null];
 // game restarted) whenever height/width change; width/height are constant for
 // the lifetime of one instance.
 function GameBoard() {
-  const { timeHook, heightHook, widthHook } = useContext(GameInfoContext);
+  const { timeHook, heightHook, widthHook, drawerHook } = useContext(GameInfoContext);
   const width = widthHook[0];
   const height = heightHook[0];
   const tickSeconds = timeHook[0];
+  // the game is paused while the options drawer is open
+  const paused = drawerHook[0];
 
   const initialGame = () => {
     const body = [[Math.floor(width / 2), Math.floor(height / 2)]];
@@ -125,18 +127,20 @@ function GameBoard() {
 
   // Single keydown listener for the lifetime of this board.
   useEffect(() => {
+    if (paused) return undefined;
     const handleKey = event => changeOnAction(event.keyCode);
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
-  }, [changeOnAction]);
+  }, [changeOnAction, paused]);
 
-  // One interval; only recreated when the tick speed changes.
+  // One interval; only recreated when the tick speed changes or the game is (un)paused.
   useEffect(() => {
+    if (paused) return undefined;
     const interval = setInterval(() => {
       changeOnAction(gameRef.current.direction);
     }, tickSeconds * 1000);
     return () => clearInterval(interval);
-  }, [changeOnAction, tickSeconds]);
+  }, [changeOnAction, tickSeconds, paused]);
 
   const { body, fruit, portal } = game;
   const boardGridPoints = useMemo(
