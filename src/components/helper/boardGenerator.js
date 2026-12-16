@@ -1,4 +1,6 @@
-function boardGenerator(height, width) {
+// Pure: builds a fresh board for the given dimensions and marks body, fruit
+// and portal cells. Never mutates its inputs.
+function boardGenerator(height, width, bodyPoints = [], fruitPoint = [null, null], portalPoint = [null, null]) {
   const board = [];
   for (let i = 0; i < height; i++) {
     board[i] = [];
@@ -11,6 +13,21 @@ function boardGenerator(height, width) {
         isPortal: false
       };
     }
+  }
+
+  const cell = (x, y) => (board[y] ? board[y][x] : undefined);
+
+  for (const [x, y] of bodyPoints) {
+    const c = cell(x, y);
+    if (c) c.isBody = true;
+  }
+  if (fruitPoint[0] !== null) {
+    const c = cell(fruitPoint[0], fruitPoint[1]);
+    if (c) c.isFruit = true;
+  }
+  if (portalPoint[0] !== null) {
+    const c = cell(portalPoint[0], portalPoint[1]);
+    if (c) c.isPortal = true;
   }
   return board;
 }
